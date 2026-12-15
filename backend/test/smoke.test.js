@@ -99,6 +99,7 @@ test('health, homepage, setup, documents, files, permissions and views', async()
   const home=await req('GET','/');
   assert.equal(home.status,200);
   assert.match(home.text,/Leak-Proof Pumps/);
+  assert.match(home.text,/rel="icon"/);
 
   const status=await req('GET','/api/auth/status');
   assert.equal(status.json.hasMembers,false);

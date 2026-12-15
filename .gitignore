@@ -1,0 +1,15 @@
+node_modules/
+frontend/dist/
+backend/data/
+backend/.env
+.env
+.env.*
+!.env.example
+data/
+*.log
+*.zip
+.DS_Store
+coverage/
+test-results/
+playwright-report/
+*.db

@@ -1,0 +1,34 @@
+/* ---------- Production reports without an enquiry: show in Sales and link to a new or existing enquiry ---------- */
+const isUnlinkedJob=d=>d&&!d.enq&&!isSupply(d)&&d.origin!=='sales'&&!has(d.quote&&d.quote.enquiryNo);
+function unlinkedJobs(){return visJobs().map(j=>({id:j.id,d:norm(j.data)})).filter(x=>isUnlinkedJob(x.d)).sort((a,b)=>(b.d.updatedAt||0)-(a.d.updatedAt||0))}
+function unlHtml(q){const L=unlinkedJobs().filter(x=>!q||[x.d.gen.jobNo,x.d.gen.customerName,x.d.eqp.tagNo,x.d.gen.locationPlant].join(' ').toLowerCase().includes(q));if(!L.length)return '';
+  return `<section class="unlsec"><h2 class="tbl">Inspection reports from Production – not in an enquiry yet <small class="hint">${L.length}</small></h2><p class="hint">These reports were started directly in Production. Assign each one to a new or an existing enquiry so it can be quoted and ordered.</p>
+  <div class="scroll"><table class="rg st"><thead><tr><th>JO No.</th><th>Customer</th><th>Location &amp; plant</th><th>Equipment tag</th><th>Inspection date</th><th>Status</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td><button class="linkbtn" data-open="${esc(x.id)}">${esc(x.d.gen.jobNo||'Untitled report')}</button></td><td>${esc(x.d.gen.customerName||'—')}</td><td>${esc(x.d.gen.locationPlant||'')}</td><td>${esc(x.d.eqp.tagNo||'')}</td><td>${esc(x.d.gen.inspectionDate||x.d.hdr.date||'')}</td><td class="c"><span class="pill ${esc(regStatus(x.d).split(' ')[0])}">${esc(regStatus(x.d))}</span></td><td>${canWrite?`<button class="mini" data-asgjob="${esc(x.id)}">Assign to enquiry</button>`:''}</td></tr>`).join('')}</tbody></table></div></section>`}
+let asgDlg=null;
+function asgClose(){if(asgDlg){asgDlg.remove();asgDlg=null}}
+function asgOpen(jobId){const j=jobs.find(x=>x.id===jobId);if(!j)return;const d=norm(j.data);asgClose();const ck=s=>String(s||'').trim().toLowerCase();
+  const E=enqList.slice().sort((a,b)=>((ck(b.customer.name)===ck(d.gen.customerName))-(ck(a.customer.name)===ck(d.gen.customerName)))||((b.createdAt||0)-(a.createdAt||0)));
+  const el=document.createElement('div');el.className='lpp';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Assign report to an enquiry');
+  el.innerHTML=`<div class="lpp-box asgbox"><div class="lpp-head"><div class="lpp-ttl"><b>Assign ${esc(d.gen.jobNo||'this report')} to an enquiry</b><small>${esc([d.gen.customerName,d.eqp.tagNo].filter(has).join(' · '))}</small></div><div class="lpp-btns"><button class="ghost" data-asgx="1">Close</button></div></div>
+    <div class="phbody"><h3 class="phh">New enquiry</h3><p class="hint">Opens a new enquiry with this report as its repair line, filled with the customer and equipment details from the report. Add the branch, sales engineer and how it was received, then save.</p><div class="addbar"><button class="primary" data-asgnew="${esc(jobId)}">Create new enquiry</button></div>
+    <h3 class="phh">Existing enquiry</h3>${E.length?`<p class="hint">Adds this report as a repair line to the enquiry you choose. Enquiries for the same customer are listed first.</p><div class="addbar"><select id="asgSel" class="sel" style="flex:1 1 280px;min-width:0">${E.map(e=>`<option value="${esc(e.id)}">${esc(e.enqNo)} · ${esc(e.customer.name||'—')} · ${esc(e.date||'')} · ${esc(enqStatus(e))}</option>`).join('')}</select><button class="ghost" data-asgadd="${esc(jobId)}">Add to this enquiry</button></div>`:'<p class="hint">There are no enquiries yet.</p>'}</div></div>`;
+  el.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.asgx){asgClose();return}if(t.dataset.asgnew){asgClose();asgStart(t.dataset.asgnew,null);return}if(t.dataset.asgadd){const v=(el.querySelector('#asgSel')||{}).value;asgClose();asgStart(t.dataset.asgadd,v)}});
+  document.body.appendChild(el);asgDlg=el}
+/* open the enquiry form with the report added as a repair line; saving the enquiry links them */
+function asgStart(jobId,enqId){const j=jobs.find(x=>x.id===jobId);if(!j)return;const d=norm(j.data);
+  const l=blankLine('repair');l.jobId=jobId;l.jobNo=d.gen.jobNo||'';REP_MAP.forEach(([a,b])=>{const v=pget(d,b);if(v!=null&&v!=='')l[a]=String(v)});if(!has(l.qty))l.qty='1';l.desc=has(d.enqLineDesc)?d.enqLineDesc:'Repair of mechanical seal';
+  let e;if(enqId){const x=enqById(enqId);if(!x){toast('That enquiry is not available.');return}if((x.lines||[]).some(y=>y.jobId===jobId)){toast('This report is already in that enquiry.');return}e=clone(x);enqBase=clone(x)}
+  else{e=newEnquiry({});HDR_MAP.forEach(([a,b])=>{if(!/^(customer|lp)\./.test(a))return;const v=pget(d,b);if(v!=null&&String(v).trim()!=='')pset(e,a,String(v))});enqBase=null}
+  e.lines=(e.lines||[]).concat([l]);enqEdit=e;repReturn=null;mod='sales';try{localStorage.setItem('lp-mod','sales')}catch(_){}salesTab='enq';renderEnqForm();window.scrollTo(0,0);
+  toast(enqId?`${l.jobNo||'The report'} added as a new line. Press “Save changes” to link it.`:`New enquiry for ${l.jobNo||'the report'}. Fill in the branch, sales engineer and source, then register it.`,7000)}
+/* after an enquiry is saved, mark newly linked reports as belonging to it (keeping their seal type / API plan) */
+syncEnquiry=(function(f){return async function(e,old){const keep={};(e.lines||[]).forEach(l=>{if(!l.jobId)return;const j=jobs.find(x=>x.id===l.jobId);if(j&&!(j.data.enq&&j.data.enq.id===e.id))keep[l.jobId]=clone((j.data.eqp)||{})});
+  const r=await f.apply(this,arguments);
+  for(const l of (e.lines||[])){if(!keep[l.jobId])continue;const j=jobs.find(x=>x.id===l.jobId);if(!j)continue;const d=clone(j.data);const k=keep[l.jobId];d.enq=Object.assign({},d.enq||{},{id:e.id,no:e.enqNo,line:l.id,source:e.source,branch:e.branch,engineer:e.engineer});
+    d.quote=d.quote||{};d.quote.enquiryNo=e.enqNo;d.quote.enquiryDate=e.date;if(d.eqp){if(!has(d.eqp.sealType)&&has(k.sealType))d.eqp.sealType=k.sealType;if(!has(d.eqp.apiPlan)&&has(k.apiPlan))d.eqp.apiPlan=k.apiPlan;try{sealSync(d.eqp)}catch(_){}}
+    try{await putJob(l.jobId,d)}catch(err){console.error(err)}}
+  return r}})(syncEnquiry);
+/* banner on the report itself in Production */
+renderJob=(function(f){return function(){const r=f.apply(this,arguments);try{const d=current&&current.data;if(view==='job'&&d&&isUnlinkedJob(d)&&canWrite&&allowedMods().includes('sales')){const tabs=app.querySelector('.tabs');const h=`<div class="asgbar"><span>This report is not in any Sales enquiry yet.</span><button class="mini" data-asgjob="${esc(current.id)}">Assign to enquiry</button></div>`;if(tabs)tabs.insertAdjacentHTML('beforebegin',h)}}catch(_){}return r}})(renderJob);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&asgDlg)asgClose()});
+prClick=(function(f){return function(t){if(t.dataset&&t.dataset.asgjob){asgOpen(t.dataset.asgjob);return true}return f(t)}})(prClick);

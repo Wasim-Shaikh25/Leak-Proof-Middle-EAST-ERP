@@ -1,0 +1,16 @@
+.git
+.github
+**/node_modules
+frontend/dist
+**/.env
+backend/data
+backend/test
+docs
+*.md
+!README.md
+Dockerfile
+.dockerignore
+docker-compose.yml
+*.zip
+coverage
+test-results

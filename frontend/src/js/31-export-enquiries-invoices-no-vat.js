@@ -1,0 +1,25 @@
+/* ---------- Export enquiries / invoices (no VAT) and packing & forwarding % ---------- */
+/* quotation */
+quoTotals=(function(f){return function(q,e){const b=f(q,e);const sub=b.sub;const pfp=qnum(q&&q.pfPct)||0;const pf=sub*pfp/100;const exp=!!(e&&e.export);const vat=exp?0:(sub+pf)*.05;return{sub,pf,pfp,exp,vat,total:sub+pf+vat}}})(quoTotals);
+quoTotHtml=function(){const q=quoEdit,e=enqById(q.enqId),t=quoTotals(q,e),c=esc(has(q.currency)?q.currency:'AED');return `<div class="qtot"><h3>Quotation${t.exp?' – export':''}</h3><div><span>Sub total</span><b>${c} ${fm(t.sub)}</b></div>${t.pf>0?`<div><span>Packing &amp; forwarding ${t.pfp}%</span><b>${c} ${fm(t.pf)}</b></div>`:''}${t.exp?'<div><span>VAT</span><b>Not applicable (export)</b></div>':`<div><span>VAT 5%</span><b>${c} ${fm(t.vat)}</b></div>`}<div class="b"><span>Total</span><b>${c} ${fm(t.total)}</b></div></div>`};
+planEnquiry=(function(f){return function(q,e){const P=f(q,e);const i=P.findIndex(p=>p.t===53);if(i<0)return P;const t=quoTotals(q,e);const r53=i+1;const cur=has(q.currency)?q.currency:'AED';
+  const A=[P[i]];if(t.pf>0)A.push({t:54,v:{G:`Packing & Forwarding ${t.pfp}%`,J:{f:`J${r53}*${t.pfp/100}`,v:t.pf}}});
+  A.push(t.exp?{t:54,v:{G:'VAT – not applicable (export)',J:{f:'0',v:0}}}:{t:54,v:{G:'Vat 5%',J:{f:`(J${r53}${t.pf>0?'+J'+(r53+1):''})*0.05`,v:t.vat}}});
+  A.push({t:55,v:{G:'Total in '+cur,J:{f:`SUM(J${r53}:J${r53+A.length-1})`,v:t.total}}});P.splice(i,3,...A);return P}})(planEnquiry);
+document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.enqexp!=null&&enqEdit){enqEdit.export=t.checked}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.sl==='pfPct'&&view==='quoForm'){const x=document.getElementById('quoTot');if(x)x.innerHTML=quoTotHtml()}});
+/* invoices */
+dpTotals=(function(f){return function(items,doc){const b=f(items);const pfp=doc?qnum(doc.pfPct)||0:0;const exp=!!(doc&&doc.export);const goods=b.tax;const pf=goods*pfp/100;const lv=exp?0:b.vat;const pfv=exp||!goods?0:pf*(b.vat/goods);const vat=lv+pfv;return{qty:b.qty,goods,pf,pfp,exp,lineVat:lv,pfVat:pfv,tax:goods+pf,vat,total:goods+pf+vat}}})(dpTotals);
+dpTotHtml=function(doc){const t=dpTotals(doc.items,doc);return `<div class="qtot"><h3>Totals${t.exp?' – export':''}</h3><div><span>Quantity</span><b>${t.qty}</b></div><div><span>Goods value</span><b>AED ${fm(t.goods)}</b></div>${t.pf>0?`<div><span>Packing &amp; forwarding ${t.pfp}%</span><b>AED ${fm(t.pf)}</b></div>`:''}<div><span>${t.exp?'VAT 0% (zero-rated export)':'VAT'}</span><b>AED ${fm(t.vat)}</b></div><div class="b"><span>Total</span><b>AED ${fm(t.total)}</b></div></div>`};
+function dpEnqOf(doc){for(const id of (doc.jobIds||[])){const j=jobs.find(x=>x.id===id);if(!j)continue;const d=j.data||{};const en=d.enq||{};const e=enqList.find(x=>(en.id&&x.id===en.id)||(has(en.no)&&x.enqNo===en.no));if(e)return e}return null}
+function dpInherit(doc){const e=dpEnqOf(doc);if(!e)return doc;if(doc.export==null)doc.export=!!e.export;const q=quoteFor(e.id);if(!has(doc.pfPct)&&q&&has(q.pfPct))doc.pfPct=q.pfPct;if(doc.export)(doc.items||[]).forEach(l=>l.vat='0');return doc}
+newInvoice=(function(f){return function(dn){const v=f(dn);if(dn){if(dn.export!=null)v.export=dn.export;if(has(dn.pfPct))v.pfPct=dn.pfPct}dpInherit(v);if(v.export)v.items.forEach(l=>l.vat='0');return v}})(newInvoice);
+newDn=(function(f){return function(ids){const d=f(ids);dpInherit(d);return d}})(newDn);
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.dpexp==null)return;const doc=dpDoc();if(!doc)return;doc.export=t.checked;(doc.items||[]).forEach(l=>{l.vat=doc.export?'0':(qnum(l.vat)===0?'5':l.vat)});const y=window.scrollY;renderDpForm(view==='dnForm'?'dn':'inv');window.scrollTo(0,y)});
+document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.dp==='pfPct'){const doc=dpDoc();const x=document.getElementById('dpTot');if(doc&&x)x.innerHTML=dpTotHtml(doc)}});
+/* Tally: P&F as its own sales-side ledger */
+tallyDpVoucher=(function(f){return function(T,doc,kind,link){let x=f(T,doc,kind,link);if(kind!=='inv')return x;const t=dpTotals(doc.items,doc);if(!(t.pf>0))return x;const S=dps();
+  const le=`\n      <LEDGERENTRIES.LIST>\n       <LEDGERNAME>${txa(S.pfSalesLedger||'Packing & Forwarding Charges')}</LEDGERNAME>\n       <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>\n       <AMOUNT>${n2(t.pf)}</AMOUNT>\n      </LEDGERENTRIES.LIST>`;
+  const k=x.lastIndexOf('</LEDGERENTRIES.LIST>');return k<0?x:x.slice(0,k+21)+le+x.slice(k+21)}})(tallyDpVoucher);
+tallyDpMasters=(function(f){return function(T,docs){const m=f(T,docs);if(docs.some(([d])=>qnum(d.pfPct)>0)){const n=dps().pfSalesLedger||'Packing & Forwarding Charges';m.push(`     <LEDGER NAME="${txa(n)}" ACTION="Create">\n      <NAME.LIST><NAME>${txa(n)}</NAME></NAME.LIST>\n      <PARENT>Indirect Incomes</PARENT>\n     </LEDGER>`)}return m}})(tallyDpMasters);
+app.addEventListener('change',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mrgsel')){const tr=t.closest('tr');if(tr)tr.classList.toggle('mrgrow',!!t.value)}});

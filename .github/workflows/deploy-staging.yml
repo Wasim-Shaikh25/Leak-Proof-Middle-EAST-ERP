@@ -1,0 +1,64 @@
+# Build, test, then ask Coolify to deploy staging.
+# Coolify builds the image itself from docker-compose.yml / Dockerfile
+# (same model as CaseMap). This workflow does not SSH to the server.
+# The old SSH deploy pattern is the disabled workflow in the CaseMap repo.
+name: Deploy staging
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: leakproof
+          POSTGRES_PASSWORD: leakproof
+          POSTGRES_DB: leakproof_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U leakproof -d leakproof_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Build the front end
+        run: node frontend/build.mjs
+      - name: Install API dependencies
+        run: npm ci --prefix backend
+      - name: Test the API
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://leakproof:leakproof@127.0.0.1:5432/leakproof_test
+        run: npm test
+
+  deploy:
+    needs: build-test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Coolify staging deploy
+        env:
+          COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+        run: |
+          if [ -z "${COOLIFY_WEBHOOK_URL}" ] || [ -z "${COOLIFY_API_TOKEN}" ]; then
+            echo "COOLIFY_WEBHOOK_URL or COOLIFY_API_TOKEN is not set; skipping Coolify deploy."
+            exit 0
+          fi
+          curl --fail --silent --show-error --request GET \
+            --header "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
+            "${COOLIFY_WEBHOOK_URL}"
+          echo "Coolify staging deploy requested."

@@ -1,0 +1,21 @@
+{
+  "name": "leak-proof-app-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Leak Proof App back end: REST + realtime API, sign-in, file storage, PostgreSQL.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/smoke.test.js",
+    "migrate": "node scripts/migrate.js",
+    "reset-admin": "node scripts/reset-admin.js",
+    "export": "node scripts/export-json.js"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "pg": "8.13.1"
+  },
+  "engines": { "node": ">=20" }
+}

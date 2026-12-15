@@ -1,0 +1,58 @@
+# Staging and local stack. Coolify builds this file on the server
+# (Docker Compose build pack). Coolify's proxy publishes the domain and
+# terminates TLS; this file does not bind ports 80 or 443.
+#
+#   docker compose up -d --build
+#   open http://localhost:8080 and create the admin account
+#
+# Set POSTGRES_PASSWORD (and COOKIE_SECURE=true behind HTTPS) before
+# the first staging start. See docs/DEPLOY.md.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-leakproof}
+      POSTGRES_USER: ${POSTGRES_USER:-leakproof}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: leakproof-erp:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-leakproof}:${POSTGRES_PASSWORD:-change-me}@db:5432/${POSTGRES_DB:-leakproof}
+      PORT: "8080"
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-60}
+      FILES_DIR: /data/files
+      FRONTEND_DIR: /app/frontend/dist/server
+      SCHEMA_DIR: /app/database
+    volumes:
+      - files:/data/files
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+
+volumes:
+  pgdata:
+  files:

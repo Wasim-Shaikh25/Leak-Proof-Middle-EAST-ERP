@@ -1,0 +1,202 @@
+[
+ {
+  "file": "01a-core-constants-report-model-helpers.js",
+  "section": "Core: constants, report model, helpers"
+ },
+ {
+  "file": "assets/LOGO.js",
+  "section": "Core: constants, report model, helpers"
+ },
+ {
+  "file": "01b-core-constants-report-model-helpers.js",
+  "section": "Core: constants, report model, helpers"
+ },
+ {
+  "file": "02-storage.js",
+  "section": "storage"
+ },
+ {
+  "file": "03-home.js",
+  "section": "home"
+ },
+ {
+  "file": "04-report-view.js",
+  "section": "report view"
+ },
+ {
+  "file": "05-photos.js",
+  "section": "photos"
+ },
+ {
+  "file": "06-word-export.js",
+  "section": "Word export"
+ },
+ {
+  "file": "07a-jo-sheet-excel.js",
+  "section": "JO sheet (Excel)"
+ },
+ {
+  "file": "assets/JO_TPL.js",
+  "section": "JO sheet (Excel)"
+ },
+ {
+  "file": "07b-jo-sheet-excel.js",
+  "section": "JO sheet (Excel)"
+ },
+ {
+  "file": "08a-quotation-excel.js",
+  "section": "Quotation (Excel)"
+ },
+ {
+  "file": "assets/QT_GS.js",
+  "section": "Quotation (Excel)"
+ },
+ {
+  "file": "08b-quotation-excel.js",
+  "section": "Quotation (Excel)"
+ },
+ {
+  "file": "09-enquiry-register-excel.js",
+  "section": "Enquiry register (Excel)"
+ },
+ {
+  "file": "10-backup-restore.js",
+  "section": "Backup & restore"
+ },
+ {
+  "file": "11-import-word-or-pdf.js",
+  "section": "import (Word or PDF)"
+ },
+ {
+  "file": "12-accounts-login-id-password-admin.js",
+  "section": "Accounts: login ID + password, admin-managed access"
+ },
+ {
+  "file": "13-modules-sales-production-store.js",
+  "section": "Modules: Sales \u00b7 Production \u00b7 Store"
+ },
+ {
+  "file": "14-store.js",
+  "section": "Store"
+ },
+ {
+  "file": "15-storage-meter.js",
+  "section": "Storage meter"
+ },
+ {
+  "file": "16-backup-restore-folder-or-zip.js",
+  "section": "Backup & restore (folder or ZIP)"
+ },
+ {
+  "file": "17-purchase-orders-suppliers-tally-prime.js",
+  "section": "Purchase orders, suppliers, Tally Prime"
+ },
+ {
+  "file": "18-dispatch-delivery-notes-invoices-customers.js",
+  "section": "Dispatch: delivery notes, invoices, customers"
+ },
+ {
+  "file": "19-sales-visits-enquiries-erp-numbers.js",
+  "section": "Sales: visits, enquiries (ERP numbers), quotations, customer PO / LOI (OA)"
+ },
+ {
+  "file": "20-production-planning-repair-jobs-with.js",
+  "section": "Production planning (repair jobs with a customer PO / LOI)"
+ },
+ {
+  "file": "21-analysis-sales-production-purchase-store.js",
+  "section": "Analysis: Sales \u00b7 Production \u00b7 Purchase \u00b7 Store \u00b7 Dispatch"
+ },
+ {
+  "file": "22-clickable-summary-cards-in-every.js",
+  "section": "Clickable summary cards in every module: click a card \u2192 list behind it"
+ },
+ {
+  "file": "23-inspection-report-import-into-this.js",
+  "section": "Inspection report: import into this job + find previous reports"
+ },
+ {
+  "file": "24-preview-before-saving-every-exported.js",
+  "section": "Preview before saving: every exported file"
+ },
+ {
+  "file": "25-quotation-sales.js",
+  "section": "quotation (Sales)"
+ },
+ {
+  "file": "26-repair-cost-sheet-job.js",
+  "section": "repair cost sheet (job)"
+ },
+ {
+  "file": "27-analysis-separate-purchase-and-store.js",
+  "section": "Analysis: separate Purchase and Store reports"
+ },
+ {
+  "file": "28-previous-supplies-of-the-same.js",
+  "section": "Previous supplies of the same product (enquiry + quotation, new-supply lines)"
+ },
+ {
+  "file": "29-purchase-order-letterhead-classic-format.js",
+  "section": "Purchase order: letterhead classic format"
+ },
+ {
+  "file": "30-dispatch-letterhead-delivery-note-and.js",
+  "section": "Dispatch: letterhead delivery note and tax invoice"
+ },
+ {
+  "file": "31-export-enquiries-invoices-no-vat.js",
+  "section": "Export enquiries / invoices (no VAT) and packing & forwarding %"
+ },
+ {
+  "file": "32-ga-drawing-attached-to-the.js",
+  "section": "GA drawing: attached to the inspection report and printed as its last page"
+ },
+ {
+  "file": "33-production-reports-without-an-enquiry.js",
+  "section": "Production reports without an enquiry: show in Sales and link to a new or existing enquiry"
+ },
+ {
+  "file": "34-part-quotations-one-enquiry-can.js",
+  "section": "Part quotations: one enquiry can have several quotations, each for the lines you tick"
+ },
+ {
+  "file": "35-paste-photos-e-g-copied.js",
+  "section": "Paste photos (e.g. copied from WhatsApp) into the inspection / completion report"
+ },
+ {
+  "file": "36-live-data-folder-app-opened.js",
+  "section": "Live data folder (app opened as a file in Chrome / Edge)"
+ },
+ {
+  "file": "37-backup-test-cum-warranty-certificate.js",
+  "section": "Backup: Test cum Warranty Certificate (Word)"
+ },
+ {
+  "file": "38-live-data-folder-ready-to.js",
+  "section": "Live data folder: ready-to-open Word / Excel copies of every document"
+ },
+ {
+  "file": "39-production-planning-outsourced-in-house.js",
+  "section": "Production planning: outsourced & in-house component registers"
+ },
+ {
+  "file": "40-every-customer-order-goes-to.js",
+  "section": "Every customer order goes to Production planning: make in-house or outsource"
+ },
+ {
+  "file": "41-sales-engineers-see-only-their.js",
+  "section": "Sales engineers see only their own enquiries + weekly pending reminder"
+ },
+ {
+  "file": "42-pending-work-reminder-for-every.js",
+  "section": "Pending work reminder for every module"
+ },
+ {
+  "file": "42z-own-server-hooks.js",
+  "section": "Own-server mode hooks"
+ },
+ {
+  "file": "43-start.js",
+  "section": "start"
+ }
+]

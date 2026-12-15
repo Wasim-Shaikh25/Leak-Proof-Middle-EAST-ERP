@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seal Inspection Reports</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <img class="mark" id="logoImg" alt="Leak Proof logo">
+  <div class="brand"><b>Leak-Proof Pumps &amp; Seals ME</b><span>Sales · Production · Purchase · Store · Dispatch · Analysis</span></div>
+  <span class="status" id="status">Connecting…</span>
+</div></header>
+<main id="app"><p class="hint">Loading reports…</p></main>
+
+<input type="file" id="picker" accept="image/*" multiple hidden>
+<input type="file" id="pdfPicker" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+<datalist id="dl-find"><option value="Found Ok"><option value="Found Damage"><option value="Not Found"><option value="Found Worn-out"><option value="Found Corroded"></datalist>
+<datalist id="dl-act"><option value="Reuse"><option value="New"><option value="Lapping &amp; Reuse"><option value="Repair"></datalist>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo">
+  <div class="lb-bar"><span class="cap" id="lbCap"></span><button id="lbDel">Delete</button><button id="lbClose">Close</button></div>
+  <div class="lb-img"><img id="lbImg" alt=""></div>
+  <div class="lb-nav"><button id="lbPrev" aria-label="Previous photo">‹</button><button id="lbNext" aria-label="Next photo">›</button></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<!-- @APP_SCRIPTS -->
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "leak-proof-app-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Leak Proof App front end (single-page app, no framework).",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch"
+  },
+  "engines": { "node": ">=18" }
+}

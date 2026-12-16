@@ -12,7 +12,11 @@ export function parseEnvAssignment(line){
 const envFile=resolve(ROOT,'.env');
 if(existsSync(envFile))for(const line of readFileSync(envFile,'utf8').split(/\r?\n/)){const p=parseEnvAssignment(line);if(p&&!(p[0] in process.env))process.env[p[0]]=p[1]}
 const E=process.env;
+/* The running version is backend/package.json. The front end reads it from the API. */
+const appVersion=JSON.parse(readFileSync(resolve(ROOT,'package.json'),'utf8')).version;
+if(typeof appVersion!=='string'||!/^\d+\.\d+\.\d+/.test(appVersion))throw new Error('backend/package.json version must look like 1.2.3');
 export const config={
+  version:appVersion,
   databaseUrl:E.DATABASE_URL||'postgres://leakproof:leakproof@localhost:5432/leakproof',
   port:+(E.PORT||8080),
   filesDir:resolve(ROOT,E.FILES_DIR||'./data/files'),

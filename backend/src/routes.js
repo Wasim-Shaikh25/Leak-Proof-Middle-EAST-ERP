@@ -9,7 +9,7 @@ const validId=id=>typeof id==='string'&&id.length>0&&id.length<=200;
 const audit=(me,c,id,action)=>q('INSERT INTO audit_log(member_id,member_name,collection,doc_id,action) VALUES($1,$2,$3,$4,$5)',[me&&me.id,me&&me.name,c,id,action]).catch(()=>{});
 
 /* ---------- health & status ---------- */
-api.get('/health',wrap(async(req,res)=>{await q('SELECT 1');res.json({ok:true})}));
+api.get('/health',wrap(async(req,res)=>{await q('SELECT 1');res.json({ok:true,version:config.version})}));
 api.get('/auth/status',wrap(async(req,res)=>{const n=await q('SELECT count(*)::int AS n FROM members');const m=await sessionMember(req);res.json({hasMembers:n.rows[0].n>0,me:memberOut(m)})}));
 
 /* ---------- first admin (only while there are no members) ---------- */

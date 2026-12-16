@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {spawn} from 'node:child_process';
-import {mkdtempSync} from 'node:fs';
+import {mkdtempSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -14,6 +14,7 @@ import pg from 'pg';
 
 const backendRoot=join(dirname(fileURLToPath(import.meta.url)),'..');
 const repoRoot=join(backendRoot,'..');
+const pkgVersion=JSON.parse(readFileSync(join(backendRoot,'package.json'),'utf8')).version;
 const baseUrl=process.env.DATABASE_URL||'postgres://leakproof:leakproof@127.0.0.1:5432/leakproof';
 
 function testDatabaseUrl(){
@@ -95,11 +96,16 @@ test('health, homepage, setup, documents, files, permissions and views', async()
   const health=await req('GET','/api/health');
   assert.equal(health.status,200);
   assert.equal(health.json.ok,true);
+  assert.equal(health.json.version,pkgVersion);
+  assert.match(health.json.version,/^\d+\.\d+\.\d+/);
 
   const home=await req('GET','/');
   assert.equal(home.status,200);
   assert.match(home.text,/Leak-Proof Pumps/);
   assert.match(home.text,/rel="icon"/);
+  assert.match(home.text,/id="appVer"/);
+  /* the page fills the footer from /api/health; the HTML must not bake the version in */
+  assert.doesNotMatch(home.text,new RegExp('v'+pkgVersion.replace(/\./g,'\\.')));
 
   const status=await req('GET','/api/auth/status');
   assert.equal(status.json.hasMembers,false);

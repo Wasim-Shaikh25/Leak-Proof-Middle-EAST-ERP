@@ -1,6 +1,6 @@
 {
   "name": "leak-proof-app-backend",
-  "version": "1.0.0",
+  "version": "1.0.5",
   "private": true,
   "type": "module",
   "description": "Leak Proof App back end: REST + realtime API, sign-in, file storage, PostgreSQL.",

@@ -21,6 +21,23 @@ Coolify builds `/Dockerfile` from that tag on the server and tags the image with
 
 The Deploy workflow needs two repository secrets: `COOLIFY_URL` (base URL of Coolify) and `COOLIFY_API_TOKEN` (Coolify → Keys & Tokens, `root` or `deploy` ability).
 
+## App version
+
+The running version is the `version` field in `backend/package.json`. The server reads that file and returns it on `GET /api/health`. The server build shows it in the footer as `vX.Y.Z`. The front end reads the version from that response. Keep `frontend/package.json` on the same version.
+
+Before merging a release, set both files to the version **Tag on merge** will create. The default next tag is a patch bump of the latest `vX.Y.Z` tag. `release:minor` and `release:major` change that number. Use `patch`, `minor`, or `major` to match:
+
+```bash
+npm version patch --no-git-tag-version --prefix backend
+npm version patch --no-git-tag-version --prefix frontend
+```
+
+Add an entry for that version to `CHANGELOG.md`. **Tag on merge** refuses to create the tag when either `package.json` differs from it. Pushing the tag runs `.github/workflows/release.yml`, which checks the tag against both files and creates a GitHub Release with auto-generated notes. A mismatch fails that workflow.
+
+Do not push the tag by hand. **Tag on merge** creates it when the PR lands on `main`. Merging does not deploy. Deploy the new tag afterwards, as in Release flow.
+
+A Coolify server that is reachable only on the LAN cannot receive GitHub webhooks, so deploys there are manual. Open the application in Coolify and deploy the tag or commit yourself.
+
 ## Environment variables (set in Coolify, never in git)
 
 Set on each application. The three `*.example` files in the repo document the keys:

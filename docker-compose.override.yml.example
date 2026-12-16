@@ -1,0 +1,8 @@
+# Local only. Copy to docker-compose.override.yml (that name is gitignored).
+# Docker Compose loads docker-compose.override.yml automatically and
+# publishes the app on the host. Do not commit the copy, and do not put
+# a host port in docker-compose.yml: the Coolify server already uses 8080.
+services:
+  app:
+    ports:
+      - "8080:8080"

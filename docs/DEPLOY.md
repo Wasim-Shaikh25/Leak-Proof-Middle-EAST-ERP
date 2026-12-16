@@ -1,69 +1,78 @@
 # Staging deployment (Coolify)
 
-Leak Proof ERP staging is deployed the same way as [CaseMap](https://github.com/Wasim-Shaikh25/CaseMap): Coolify builds the image on the server from this repository. GitHub Actions does not SSH in and does not push an image. The CaseMap SSH workflow (`.github/workflows/deploy.yml.disabled`) is not used here.
+Leak Proof ERP staging follows [CaseMap](https://github.com/Wasim-Shaikh25/CaseMap): Coolify builds the image on the server from this repository. A push to `main` deploys through Coolify's GitHub App webhook. GitHub Actions runs the build and tests. It does not call Coolify unless that extra trigger is turned on (see below). Nothing is deployed over SSH.
 
-Only **staging** is defined. There is no production environment in this repo.
+Only **staging** exists. There is no production environment in this repo.
 
-## Coolify resource
+## What is live
 
 | Setting | Value |
 |---|---|
-| Resource type | **Docker Compose** (Coolify builds from the compose file; do not use the Nixpacks or static build pack) |
-| Repository | `Wasim-Shaikh25/Leak-Proof-Middle-EAST-ERP` |
+| URL | http://erp-staging.148.113.184.103.sslip.io |
+| Server | `148.113.184.103` |
+| Coolify application UUID | `wcvml1uxuvhxbmaqxvdrytys` |
+| Build pack | **Dockerfile** (not Docker Compose, not Nixpacks) |
+| Dockerfile | `/Dockerfile` at the repository root. Build context is the repository root. |
 | Branch | `main` |
-| Compose file | `/docker-compose.yml` (repository root) |
-| Dockerfile | `/Dockerfile` (the `app` service builds it; context is the repository root) |
-| Base directory | `/` |
-| Service that receives the domain | `app` |
-| Service that stays private | `db` (no domain, no public port) |
-| Port the app listens on | **8080** (`PORT`) |
-| Healthcheck path | **`/api/health`** (HTTP 200 and `{"ok":true}` only when PostgreSQL answers) |
-| Healthcheck command | `curl -fsS http://127.0.0.1:8080/api/health` (curl is in the image) |
-| Domain to assign | `erp-staging.example.com` — replace this with the staging hostname whose DNS points at the Coolify server. Assign it to service **`app`**, port **8080**. Enable HTTPS in Coolify. |
+| Container port | **8080** |
+| Healthcheck | **`/api/health`** (HTTP 200 and `{"ok":true}` when PostgreSQL answers). The image runs `curl -fsS http://127.0.0.1:8080/api/health`. |
+| Persistent storage | Volume mounted at **`/data/files`** (photos and attachments). |
+| Database | A **separate Coolify-managed PostgreSQL 16** resource. The compose file's `db` service is not used on the server. |
+| Auto deploy | **On.** Coolify's GitHub App webhook deploys on every push to `main`, the same way CaseMap does. |
 
-Coolify's proxy terminates TLS and forwards to the app container. Do not add Caddy, Nginx, or ports 80/443 to this compose file. CaseMap's compose still has Caddy from the old VPS setup; that would fight Coolify for 80/443, so this stack does not include it.
+`docker-compose.yml` is for a laptop (or any machine where you want app and Postgres together). Coolify staging does not read it. An earlier attempt to use the Docker Compose build pack failed because that file published host port **8080**, which another app on this server already uses. The committed compose file only `expose`s 8080 inside the Docker network.
 
-`docker-compose.yml` also publishes `8080:8080` so the app can be opened directly during a local or on-box check. If that host port is already taken on the Coolify server, remove the `ports` mapping on `app` and leave the container port as 8080. The domain mapping above is what browsers use.
+## Environment variables on the Coolify app
 
-## What Coolify starts
+Set these on application `wcvml1uxuvhxbmaqxvdrytys`.
 
-- **`db`** — `postgres:16-alpine`, healthcheck `pg_isready`, data in the named volume `pgdata`.
-- **`app`** — built from `Dockerfile`. Uploaded photos and attachments are in the named volume `files` mounted at `/data/files`. The app waits until `db` is healthy, then creates tables from `database/schema.sql` and `database/views.sql`.
-
-## Environment variables
-
-Set these on the Coolify application (they are interpolated into `docker-compose.yml` and passed into the containers).
-
-| Variable | Secret? | Required | Purpose |
+| Variable | Secret? | Staging value | Purpose |
 |---|---|---|---|
-| `POSTGRES_PASSWORD` | **Yes** | Yes | Database password. Change the default `change-me` before the first staging start. If it contains `@`, `:`, `/`, `#` or spaces, URL-encode it and set `DATABASE_URL` yourself. |
-| `POSTGRES_USER` | No | No | Default `leakproof`. |
-| `POSTGRES_DB` | No | No | Default `leakproof`. |
-| `DATABASE_URL` | **Yes** (it contains the password) | No | Default is `postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@db:5432/$POSTGRES_DB`. Set it only when the database is not the compose `db` service. |
-| `COOKIE_SECURE` | No | Yes on staging | Set to `true`. The site is served over HTTPS by Coolify. `false` only for plain HTTP on localhost. |
-| `PORT` | No | No | Leave unset. The process listens on **8080**. |
-| `MAX_UPLOAD_MB` | No | No | Default `60`. Largest photo or attachment. |
-| `FILES_DIR` | No | No | Default `/data/files` (the `files` volume). |
-| `FRONTEND_DIR` | No | No | Default `/app/frontend/dist/server`. |
-| `SCHEMA_DIR` | No | No | Default `/app/database`. |
+| `DATABASE_URL` | **Yes** | Provided by Coolify from the managed Postgres 16 resource (`postgres://…`). | The API connects with this string. It is not built from `POSTGRES_USER` / `POSTGRES_PASSWORD` in this repo. |
+| `COOKIE_SECURE` | No | `false` | The sslip.io URL is plain HTTP. A `Secure` cookie would not be stored by the browser. |
+| `MAX_UPLOAD_MB` | No | `60` | Largest photo or attachment. |
+| `PORT` | No | Leave unset | The process listens on **8080**. |
+| `FILES_DIR` | No | Leave unset | Image default `/data/files`, which is the persistent volume. |
+| `FRONTEND_DIR` | No | Leave unset | Image default `/app/frontend/dist/server`. |
+| `SCHEMA_DIR` | No | Leave unset | Image default `/app/database`. Tables are created on startup from `schema.sql` and `views.sql`. |
 
-Do not commit real values. `.env.example` lists the same keys for a local `docker compose` run.
+Do not commit real values.
 
-After the first boot, open the domain and create the admin account in the browser. If that password is lost:
+After a fresh database, open the URL and create the admin account in the browser. If that password is lost, run this in the Coolify app terminal (the container working directory is `/app/backend`):
 
 ```bash
-docker compose exec app npm run reset-admin -- <loginId> <newPassword> "Full name"
+npm run reset-admin -- <loginId> <newPassword> "Full name"
 ```
+
+## Switch the hostname to erp-staging.ecocodes.in
+
+The sslip.io name is a stand-in. It encodes `148.113.184.103` and serves HTTP only.
+
+1. At the DNS host for `ecocodes.in`, add an **A** record: `erp-staging` → `148.113.184.103`.
+2. In Coolify, on application `wcvml1uxuvhxbmaqxvdrytys`, add the domain `https://erp-staging.ecocodes.in` and let Coolify issue the certificate. Remove `erp-staging.148.113.184.103.sslip.io` once the new name answers.
+3. Set `COOKIE_SECURE` to `true` and redeploy. The session cookie is `SameSite=Strict` and must be marked Secure when the site is HTTPS. Leave it `false` while anyone still uses the HTTP sslip.io URL.
+4. Open `https://erp-staging.ecocodes.in`, sign in, and confirm the session survives a refresh.
 
 ## GitHub Actions
 
-`.github/workflows/deploy-staging.yml` runs on every push to `main` and on **Run workflow**. Pull requests run the build and tests only.
+`.github/workflows/deploy-staging.yml` runs on every push to `main`, on pull requests, and on **Run workflow**.
 
 1. Build the front end (`node frontend/build.mjs`).
 2. Install backend dependencies and run `npm test` against PostgreSQL.
-3. On `main` only, trigger Coolify.
+3. The Coolify webhook step is **opt-in**. It runs only when the repository **variable** (not secret) `COOLIFY_TRIGGER_FROM_ACTIONS` is exactly `true`, and only on `main` (a pull request never deploys).
 
-The deploy step is:
+Coolify auto-deploy is the default, matching CaseMap. Leave `COOLIFY_TRIGGER_FROM_ACTIONS` unset. A push to `main` is deployed once, by Coolify's GitHub App webhook. Turning the Actions trigger on as well deploys a second time.
+
+If you do set the variable to `true`, also add these repository **secrets**:
+
+| Secret | Where to copy it from |
+|---|---|
+| `COOLIFY_WEBHOOK_URL` | Coolify → application `wcvml1uxuvhxbmaqxvdrytys` → **Webhooks**. Use the deploy webhook URL (a GET that queues a deployment). |
+| `COOLIFY_API_TOKEN` | Coolify → **Keys & Tokens** → an API token that can deploy this application. Sent as `Authorization: Bearer`. |
+
+If the variable is `true` but either secret is missing, the step logs that and exits successfully.
+
+The call, when it runs, is:
 
 ```bash
 curl --fail --silent --show-error --request GET \
@@ -71,29 +80,25 @@ curl --fail --silent --show-error --request GET \
   "$COOLIFY_WEBHOOK_URL"
 ```
 
-If either secret is missing, the step logs that and exits successfully so a push is not blocked before Coolify is wired up.
+## Local stack
 
-### Repository secrets
-
-In GitHub: **Settings → Secrets and variables → Actions**.
-
-| Secret | Where to copy it from |
-|---|---|
-| `COOLIFY_WEBHOOK_URL` | Coolify → this application → **Webhooks**. Use the deploy webhook URL (a GET URL that queues a deployment). |
-| `COOLIFY_API_TOKEN` | Coolify → **Keys & Tokens** → API token with permission to deploy this application. Sent as `Authorization: Bearer`. |
-
-In Coolify, turn **off** "Auto Deploy" on git push if it is on. Otherwise a push to `main` deploys twice: once from Coolify's own GitHub webhook and once from this workflow. Pick one. This repo's workflow is the one that waits for tests to pass before calling the webhook.
-
-## Local check of the same stack
+`docker-compose.yml` starts Postgres 16 and the app, with no host ports. To open the app on your machine:
 
 ```bash
-cp .env.example .env          # set POSTGRES_PASSWORD
+cp .env.example .env
+cp docker-compose.override.yml.example docker-compose.override.yml
 docker compose up -d --build
 curl -fsS http://127.0.0.1:8080/api/health
 ```
 
-Open `http://127.0.0.1:8080`, create the admin account, then sign in.
+The override file publishes `8080:8080`. It is gitignored. Without it, the app is only reachable on the Compose network (`expose: "8080"`). From the host:
+
+```bash
+docker compose exec app curl -fsS http://127.0.0.1:8080/api/health
+```
+
+`COOKIE_SECURE` stays `false` for this HTTP localhost URL.
 
 ## Backups
 
-Back up the `pgdata` volume (`pg_dump`) and the `files` volume every day. Both survive image rebuilds. `docker compose down` keeps them; `docker compose down -v` deletes them.
+Back up the Coolify Postgres resource (`pg_dump`) and the `/data/files` volume every day. Both survive an image rebuild. Deleting the Coolify volume or the database resource deletes the data.

@@ -1,12 +1,11 @@
-# Staging and local stack. Coolify builds this file on the server
-# (Docker Compose build pack). Coolify's proxy publishes the domain and
-# terminates TLS; this file does not bind ports 80 or 443.
+# Local full stack (app + Postgres). Staging does not use this file.
+# Coolify builds /Dockerfile directly and uses its own Postgres.
+# See docs/DEPLOY.md.
 #
-#   docker compose up -d --build
-#   open http://localhost:8080 and create the admin account
-#
-# Set POSTGRES_PASSWORD (and COOKIE_SECURE=true behind HTTPS) before
-# the first staging start. See docs/DEPLOY.md.
+# This file does not publish host ports. Host port 8080 is already taken
+# on the Coolify server. For a laptop, copy docker-compose.override.yml.example
+# to docker-compose.override.yml (gitignored). Compose merges it and
+# publishes http://localhost:8080.
 
 services:
   db:
@@ -44,8 +43,8 @@ services:
       SCHEMA_DIR: /app/database
     volumes:
       - files:/data/files
-    ports:
-      - "8080:8080"
+    expose:
+      - "8080"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/health"]
       interval: 30s

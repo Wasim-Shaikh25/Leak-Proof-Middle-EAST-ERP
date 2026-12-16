@@ -9,13 +9,14 @@ The business app of Leak-Proof Pumps & Seals ME, split into three parts:
 | `database/` | Tables, indexes and reporting views | PostgreSQL 14+ |
 | [`docs/SPECS.md`](docs/SPECS.md) | **Product specification** converted from the owner's PDF: modules, workflows, rules, data model, API | |
 | `docs/SPECIFICATION.md` | The same specification as shipped with the source tree | |
-| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Staging on Coolify (Docker Compose, port, env vars, healthcheck, domain) | |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Staging on Coolify (Dockerfile build pack, managed Postgres, domain, healthcheck) | |
 
 ## Run it
 
-**With Docker** (simplest):
+**With Docker** (local app + Postgres; staging uses Coolify, see [`docs/DEPLOY.md`](docs/DEPLOY.md)):
 ```bash
-cp .env.example .env          # set POSTGRES_PASSWORD
+cp .env.example .env
+cp docker-compose.override.yml.example docker-compose.override.yml
 docker compose up -d --build
 # open http://localhost:8080 and create the admin account
 ```

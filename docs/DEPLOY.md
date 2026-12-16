@@ -15,7 +15,7 @@ Only **staging** exists. There is no production environment in this repo.
 | Dockerfile | `/Dockerfile` at the repository root. Build context is the repository root. |
 | Branch | `main` |
 | Container port | **8080** |
-| Healthcheck | **`/api/health`** (HTTP 200 and `{"ok":true}` when PostgreSQL answers). The image runs `curl -fsS http://127.0.0.1:8080/api/health`. |
+| Healthcheck | **`/api/health`** (HTTP 200 and `ok: true` when PostgreSQL answers). The JSON also includes `version`, read from `backend/package.json`. The image runs `curl -fsS http://127.0.0.1:8080/api/health`. |
 | Persistent storage | Volume mounted at **`/data/files`** (photos and attachments). |
 | Database | A **separate Coolify-managed PostgreSQL 16** resource. The compose file's `db` service is not used on the server. |
 | Auto deploy | **On.** Coolify's GitHub App webhook deploys on every push to `main`, the same way CaseMap does. |
@@ -98,6 +98,36 @@ docker compose exec app curl -fsS http://127.0.0.1:8080/api/health
 ```
 
 `COOKIE_SECURE` stays `false` for this HTTP localhost URL.
+
+## Releasing
+
+The app version is the `version` field in `backend/package.json`. The server reads that file and returns it on `GET /api/health`. The server build shows it in the footer as `vX.Y.Z`. The front end does not contain a hardcoded version. Keep `frontend/package.json` on the same version. `.github/workflows/release.yml` fails a tag that does not match both files.
+
+1. Bump the version without creating a git tag. Use `patch`, `minor`, or `major`:
+
+```bash
+npm version patch --no-git-tag-version --prefix backend
+npm version patch --no-git-tag-version --prefix frontend
+```
+
+Add an entry for that version to `CHANGELOG.md`.
+
+2. Merge the bump to `main`. A merge to `main` auto-deploys staging when Coolify receives the GitHub App webhook.
+
+3. On `main`, tag that commit `vX.Y.Z` (the `v` plus the `package.json` version) and push the tag:
+
+```bash
+git checkout main
+git pull origin main
+git tag vX.Y.Z
+git push origin vX.Y.Z
+```
+
+For this first release the version is already `1.0.0`, so the tag is `v1.0.0`. Pushing a tag that matches `v*.*.*` runs `.github/workflows/release.yml`. The workflow checks the tag against `package.json`, then creates a GitHub Release with auto-generated notes. A tag that does not match the version fails the workflow.
+
+4. In Coolify, deploy that tag or commit manually. The release workflow only publishes the GitHub Release.
+
+A Coolify server that is reachable only on the LAN cannot receive GitHub webhooks, so deploys there are manual. Open the application in Coolify and deploy the tag or commit yourself.
 
 ## Backups
 

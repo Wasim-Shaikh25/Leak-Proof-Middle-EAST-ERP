@@ -433,7 +433,7 @@ All paths start with `/api`; bodies are JSON unless noted. Errors return `{error
 
 | Method & path | Who | Purpose |
 |---|---|---|
-| `GET /health` | anyone | `{ok:true}` |
+| `GET /health` | anyone | `{ok:true, version}` — `version` is read from `backend/package.json` |
 | `GET /auth/status` | anyone | `{hasMembers, me}` |
 | `POST /setup` | anyone, only while no members exist | Body: member record with `hash` and `salt`. Creates the first admin and signs in. |
 | `POST /auth/login` | anyone | `{loginId, password, keep}` → `{me}` and sets the session cookie |

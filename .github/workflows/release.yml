@@ -1,0 +1,42 @@
+# On a vX.Y.Z tag, publish a GitHub Release with auto-generated notes.
+# The tag must be "v" plus the version in backend/package.json (and the
+# same version in frontend/package.json). A mismatch fails this workflow.
+# This workflow does not deploy. See docs/DEPLOY.md, Releasing.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require the tag to match package.json
+        run: |
+          node --input-type=module <<'EOF'
+          import {readFileSync} from 'node:fs';
+          const tag = process.env.GITHUB_REF_NAME || '';
+          const backend = JSON.parse(readFileSync('backend/package.json', 'utf8')).version;
+          const frontend = JSON.parse(readFileSync('frontend/package.json', 'utf8')).version;
+          const expected = 'v' + backend;
+          if (frontend !== backend) {
+            console.error(`frontend/package.json version ${frontend} does not match backend/package.json version ${backend}`);
+            process.exit(1);
+          }
+          if (tag !== expected) {
+            console.error(`Tag ${tag} does not match package.json version ${backend} (expected ${expected})`);
+            process.exit(1);
+          }
+          console.log(`Tag ${tag} matches package.json ${backend}`);
+          EOF
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          tag_name: ${{ github.ref_name }}

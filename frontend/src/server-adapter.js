@@ -44,4 +44,8 @@
     async changePassword(oldPassword,newPassword){const r=await req('POST','/auth/password',{oldPassword,newPassword});status.me=r.me;return r.me},
     async fp(hash){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(hash)));return 'fp:'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24)},
     reload};
+  const verEl=document.getElementById('appVer');
+  if(verEl)fetch(API+'/health',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
+    const v=j&&j.version;if(typeof v!=='string'||!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(v))return;
+    verEl.textContent='v'+v;verEl.hidden=false}).catch(()=>{});
 })();

@@ -4,7 +4,7 @@ Two environments run on one Coolify server. **Nothing deploys automatically.** Y
 
 | Environment | URL | Coolify application UUID |
 |---|---|---|
-| staging | https://staging.abudhabi-erp.lpe.app | `4oklc4z2vxfpuaqh1w7dyg49` |
+| staging | https://staging-abudhabi-erp.lpe.app | `4oklc4z2vxfpuaqh1w7dyg49` |
 | production | https://abudhabi-erp.lpe.app | `g4j0lhnjnxsbjsmjgbopxt9u` |
 
 Coolify project: **Leak-Proof-Middle-EAST-ERP**, with environments `staging` and `production`. Each environment has its own PostgreSQL 16 resource (`erp-db-staging`, `erp-db-production`) and its own application.
@@ -45,12 +45,13 @@ npm run reset-admin -- <loginId> <newPassword> "Full name"
 
 HTTPS ends at **Cloudflare**. The Cloudflare tunnel sends plain HTTP to Coolify's proxy (Traefik) on the server, so the domains in Coolify are `http://…` and Coolify requests no certificates.
 
-Tunnel public hostnames (service `http://localhost:80` for both):
+Tunnel public hostnames (service `http://localhost:80` for all three; use `http://`, not `https://`). Hostnames have one level in front of `lpe.app` because Cloudflare's free certificate does not cover two levels:
 
 | Hostname | Service |
 |---|---|
-| `staging.abudhabi-erp.lpe.app` | `http://localhost:80` |
+| `staging-abudhabi-erp.lpe.app` | `http://localhost:80` |
 | `abudhabi-erp.lpe.app` | `http://localhost:80` |
+| `coolify-abudhabi.lpe.app` (Coolify dashboard) | `http://localhost:80` |
 
 Traefik picks the app from the `Host` header.
 

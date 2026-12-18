@@ -9,7 +9,7 @@ The business app of Leak-Proof Pumps & Seals ME, split into three parts:
 | `database/` | Tables, indexes and reporting views | PostgreSQL 14+ |
 | [`docs/SPECS.md`](docs/SPECS.md) | **Product specification** converted from the owner's PDF: modules, workflows, rules, data model, API | |
 | `docs/SPECIFICATION.md` | The same specification as shipped with the source tree | |
-| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Staging on Coolify (Dockerfile build pack, managed Postgres, domain, healthcheck) | |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Coolify staging and production, deployed by tag | |
 
 ## Run it
 

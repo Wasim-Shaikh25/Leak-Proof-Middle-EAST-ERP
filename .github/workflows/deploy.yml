@@ -1,0 +1,67 @@
+# Manual deploy of a release tag to staging or production through the Coolify API.
+# Run it from Actions -> Deploy -> Run workflow, pick the environment and the tag.
+# Coolify builds the image from that tag on the server and removes old images.
+#
+# Repository secrets:
+#   COOLIFY_URL        Base URL of Coolify, no trailing slash (e.g. https://coolify.example.com)
+#   COOLIFY_API_TOKEN  Coolify API token (Keys & Tokens)
+# You can also deploy without GitHub: in Coolify open the application, set Git Branch
+# to the tag (e.g. v1.0.3) and press Deploy. See docs/DEPLOY.md.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        required: true
+      tag:
+        description: Release tag, for example v1.0.3
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Check the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tag must look like v1.2.3"; exit 1
+          fi
+          if ! git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${TAG}" >/dev/null; then
+            echo "Tag ${TAG} does not exist"; exit 1
+          fi
+
+      - name: Point Coolify at the tag and deploy
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          TARGET: ${{ inputs.environment }}
+        run: |
+          case "$TARGET" in
+            staging)    APP=4oklc4z2vxfpuaqh1w7dyg49 ;;
+            production) APP=g4j0lhnjnxsbjsmjgbopxt9u ;;
+          esac
+          curl --fail-with-body -sS -X PATCH \
+            -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" -H "Content-Type: application/json" \
+            -d "{\"git_branch\":\"${TAG}\"}" "${COOLIFY_URL}/api/v1/applications/${APP}"
+          echo
+          curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
+            "${COOLIFY_URL}/api/v1/deploy?uuid=${APP}&force=true"
+          echo
+          echo "Deploy of ${TAG} to ${TARGET} queued." >> "$GITHUB_STEP_SUMMARY"

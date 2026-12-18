@@ -56,9 +56,13 @@ jobs:
             staging)    APP=4oklc4z2vxfpuaqh1w7dyg49 ;;
             production) APP=g4j0lhnjnxsbjsmjgbopxt9u ;;
           esac
+          # Pin the commit too: Coolify then names the image after the commit,
+          # so every release gets its own image name.
+          SHA=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${TAG}^{}" "refs/tags/${TAG}" | tail -n1 | cut -f1)
+          [ -n "$SHA" ] || { echo "Cannot resolve ${TAG}"; exit 1; }
           curl --fail-with-body -sS -X PATCH \
             -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" -H "Content-Type: application/json" \
-            -d "{\"git_branch\":\"${TAG}\"}" "${COOLIFY_URL}/api/v1/applications/${APP}"
+            -d "{\"git_branch\":\"${TAG}\",\"git_commit_sha\":\"${SHA}\"}" "${COOLIFY_URL}/api/v1/applications/${APP}"
           echo
           curl --fail-with-body -sS -X POST \
             -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \

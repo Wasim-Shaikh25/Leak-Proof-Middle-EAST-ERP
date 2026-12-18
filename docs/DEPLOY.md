@@ -15,7 +15,7 @@ Coolify project: **Leak-Proof-Middle-EAST-ERP**, with environments `staging` and
 2. The **Tag on merge** workflow creates the next tag, `vX.Y.Z` (patch by default). Labels on the PR change it: `release:minor`, `release:major`, `release:skip` (no tag). The first tag was `v1.0.0`.
 3. Deploy the tag, to staging first, then production:
    - **GitHub:** Actions → **Deploy** → Run workflow → choose environment and tag.
-   - **Coolify:** open the application → Configuration → *Git Branch* → enter the tag (for example `v1.0.3`) → Save → **Deploy**.
+   - **Coolify:** open the application → Configuration → set *Git Branch* to the tag (for example `v1.0.3`) **and** *Commit SHA* to that tag's commit (`git rev-parse v1.0.3`) → Save → **Deploy**. Without the SHA Coolify names every image `:HEAD` and may reuse an old one, so tick *Force rebuild* then.
 
 Coolify builds `/Dockerfile` from that tag on the server and tags the image with the commit. It keeps **no** old images (`docker_images_to_keep = 0`), and a daily Docker cleanup (03:00) removes unused images. To roll back, deploy an older tag again (it rebuilds).
 

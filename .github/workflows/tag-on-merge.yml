@@ -66,6 +66,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "${TAG}" "${SHA}" -m "Release ${TAG} (PR #${PR_NUMBER})"
+          git tag "${TAG}" "${SHA}"  # lightweight on purpose: Coolify names the image after the commit
           git push origin "refs/tags/${TAG}"
           echo "Created ${TAG}" >> "$GITHUB_STEP_SUMMARY"

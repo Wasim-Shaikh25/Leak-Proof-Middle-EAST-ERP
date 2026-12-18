@@ -1,0 +1,71 @@
+# When a pull request is merged into main, create the next version tag (vX.Y.Z).
+# Default bump is patch. Put a label on the PR to change it:
+#   release:major  -> v2.0.0
+#   release:minor  -> v1.1.0
+#   release:skip   -> no tag
+# The first tag is v1.0.0 (backend/package.json version) if no v* tag exists yet.
+# Tags do not deploy anything. Deploys are started by hand in Coolify, or with
+# the "Deploy" workflow, by choosing a tag.
+name: Tag on merge
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tag-on-merge
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.event.pull_request.merged == true && !contains(github.event.pull_request.labels.*.name, 'release:skip')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+
+      - name: Work out the next version
+        id: next
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          git fetch --tags --force
+          latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+          if [ -z "$latest" ]; then
+            base=$(node -p "require('./backend/package.json').version")
+            echo "No tag yet. First tag is v${base}."
+            next="v${base}"
+          else
+            ver=${latest#v}
+            IFS=. read -r major minor patch <<< "$ver"
+            case ",$LABELS," in
+              *,release:major,*) major=$((major+1)); minor=0; patch=0 ;;
+              *,release:minor,*) minor=$((minor+1)); patch=0 ;;
+              *) patch=$((patch+1)) ;;
+            esac
+            next="v${major}.${minor}.${patch}"
+          fi
+          echo "latest=${latest:-none} next=${next}"
+          echo "tag=${next}" >> "$GITHUB_OUTPUT"
+
+      - name: Create and push the tag
+        env:
+          TAG: ${{ steps.next.outputs.tag }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Tag ${TAG} already exists. Nothing to do."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${TAG}" "${SHA}" -m "Release ${TAG} (PR #${PR_NUMBER})"
+          git push origin "refs/tags/${TAG}"
+          echo "Created ${TAG}" >> "$GITHUB_STEP_SUMMARY"

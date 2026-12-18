@@ -1,5 +1,5 @@
 # Leak Proof App — one image for the API and the built front end.
-# Coolify builds this from docker-compose.yml (context: repository root).
+# Coolify builds this file directly (Dockerfile build pack, context: repository root).
 # curl is installed because Coolify's healthcheck runs curl inside the container.
 FROM node:22-bookworm-slim
 

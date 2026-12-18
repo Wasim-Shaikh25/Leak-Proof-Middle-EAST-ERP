@@ -15,9 +15,9 @@ The business app of Leak-Proof Pumps & Seals ME, split into three parts:
 
 **With Docker** (local app + Postgres; staging uses Coolify, see [`docs/DEPLOY.md`](docs/DEPLOY.md)):
 ```bash
-cp .env.example .env
+cp .env.local.example .env.local
 cp docker-compose.override.yml.example docker-compose.override.yml
-docker compose up -d --build
+docker compose --env-file .env.local up -d --build
 # open http://localhost:8080 and create the admin account
 ```
 

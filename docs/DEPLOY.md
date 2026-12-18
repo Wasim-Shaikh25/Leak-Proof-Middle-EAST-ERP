@@ -85,9 +85,9 @@ curl --fail --silent --show-error --request GET \
 `docker-compose.yml` starts Postgres 16 and the app, with no host ports. To open the app on your machine:
 
 ```bash
-cp .env.example .env
+cp .env.local.example .env.local
 cp docker-compose.override.yml.example docker-compose.override.yml
-docker compose up -d --build
+docker compose --env-file .env.local up -d --build
 curl -fsS http://127.0.0.1:8080/api/health
 ```
 

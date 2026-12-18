@@ -3,6 +3,7 @@
 **/node_modules
 frontend/dist
 **/.env
+**/.env.*
 backend/data
 backend/test
 docs

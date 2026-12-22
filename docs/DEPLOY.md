@@ -68,4 +68,6 @@ curl -fsS http://127.0.0.1:8080/api/health
 
 ## Backups
 
-Back up each Coolify Postgres resource (`pg_dump`, or Coolify scheduled backups) and each `/data/files` volume daily. Deleting a Coolify volume or database resource deletes the data. Also keep a copy of `/data/coolify/source/.env` outside the server.
+Both databases, the uploaded-file volumes and Coolify's own data are backed up automatically to the Windows PC that hosts the VM. See [BACKUP.md](BACKUP.md) for the schedule, the restore steps and the passwords you must keep outside the server. Deleting a Coolify volume or database resource still deletes the live data.
+
+The two databases run a custom image (`erp-postgres-pgbackrest:16`) with a config mount at `/etc/pgbackrest`. Do not change either in Coolify.

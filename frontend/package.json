@@ -1,6 +1,6 @@
 {
   "name": "leak-proof-app-frontend",
-  "version": "1.0.0",
+  "version": "1.0.5",
   "private": true,
   "type": "module",
   "description": "Leak Proof App front end (single-page app, no framework).",

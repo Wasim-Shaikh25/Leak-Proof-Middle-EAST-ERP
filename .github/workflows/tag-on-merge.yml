@@ -54,6 +54,26 @@ jobs:
           echo "latest=${latest:-none} next=${next}"
           echo "tag=${next}" >> "$GITHUB_OUTPUT"
 
+      - name: Require package.json to match the tag
+        env:
+          TAG: ${{ steps.next.outputs.tag }}
+        run: |
+          node --input-type=module <<'EOF'
+          import {readFileSync} from 'node:fs';
+          const tag = process.env.TAG || '';
+          const backend = JSON.parse(readFileSync('backend/package.json', 'utf8')).version;
+          const frontend = JSON.parse(readFileSync('frontend/package.json', 'utf8')).version;
+          if (frontend !== backend) {
+            console.error(`frontend/package.json version ${frontend} does not match backend/package.json version ${backend}`);
+            process.exit(1);
+          }
+          if (tag !== 'v' + backend) {
+            console.error(`Tag ${tag} does not match package.json version ${backend}. Bump both package.json files to ${tag.replace(/^v/, '')} before merging.`);
+            process.exit(1);
+          }
+          console.log(`Tag ${tag} matches package.json ${backend}`);
+          EOF
+
       - name: Create and push the tag
         env:
           TAG: ${{ steps.next.outputs.tag }}
